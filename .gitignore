@@ -1,0 +1,17 @@
+# Byte-code files
+*.pyc
+__pycache__/
+
+# IDE specific files
+.vscode/
+
+# Django specific files
+*.log
+*.sqlite3
+
+# Environment variables
+.env
+.venv
+
+# Other
+.DS_Store

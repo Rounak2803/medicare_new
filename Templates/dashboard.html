@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MediClear Pro - Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root { --teal: #0d9488; --bg: #f8fafc; }
+        body { font-family: 'Inter', sans-serif; margin: 0; display: flex; background: var(--bg); height: 100vh; overflow: hidden; }
+        
+        .sidebar { width: 260px; background: white; border-right: 1px solid #e2e8f0; padding: 30px 20px; display: flex; flex-direction: column; }
+        .logo { font-size: 24px; font-weight: bold; margin-bottom: 40px; color: var(--teal); display: flex; align-items: center; gap: 10px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 15px; text-decoration: none; color: #64748b; border-radius: 10px; cursor: pointer; margin-bottom: 5px; }
+        .nav-item.active { background: #f0fdfa; color: var(--teal); font-weight: 600; }
+        
+        .main { flex: 1; padding: 40px; overflow-y: auto; }
+        .header-bar { display: flex; justify-content: space-between; align-items: start; margin-bottom: 30px; }
+        .btn-add { background: var(--teal); color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 600; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        
+        /* Fixed Profile Card with Detail Rows */
+        .profile-card { background: white; border: 1px solid #e2e8f0; padding: 12px; border-radius: 12px; min-width: 220px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .profile-header { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 8px; }
+        .avatar { width: 35px; height: 35px; background: var(--teal); color: white; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        
+        .profile-details { border-top: 1px solid #f1f5f9; padding-top: 8px; }
+        .detail-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
+        .detail-label { color: #94a3b8; font-weight: 500; }
+        .detail-value { color: #1e293b; font-weight: 700; }
+
+        .section-content { display: none; }
+        .section-content.active { display: block; }
+
+        .profile-form-card { background: white; padding: 30px; border-radius: 20px; border: 1px solid #e2e8f0; max-width: 650px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 13px; color: #64748b; margin-bottom: 8px; font-weight: 600; text-transform: uppercase; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 10px; box-sizing: border-box; background: #f9fafb; font-family: inherit; font-size: 14px; }
+        
+        .chart-card { background: white; padding: 40px; border-radius: 20px; border: 1px solid #e2e8f0; text-align: center; margin-bottom: 30px; }
+        .progress-row { background: white; padding: 15px 25px; border-radius: 15px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .red { color: #ef4444; } .orange { color: #f59e0b; } .blue { color: #3b82f6; } .teal { color: var(--teal); }
+        .upload-area { background: white; border: 2px dashed #e2e8f0; border-radius: 20px; padding: 100px 50px; text-align: center; cursor: pointer; }
+        
+        /* AI Chat Styles */
+        .ai-chat-container { display: flex; gap: 20px; height: calc(100vh - 200px); }
+        .chat-main { flex: 2; display: flex; flex-direction: column; background: white; border-radius: 20px; border: 1px solid #e2e8f0; overflow: hidden; }
+        .chat-header { padding: 20px; border-bottom: 1px solid #e2e8f0; background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%); color: white; }
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; }
+        .message { margin-bottom: 15px; display: flex; gap: 10px; }
+        .message.user { flex-direction: row-reverse; }
+        .message-avatar { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+        .message.ai .message-avatar { background: var(--teal); color: white; }
+        .message.user .message-avatar { background: #3b82f6; color: white; }
+        .message-content { max-width: 70%; padding: 12px 16px; border-radius: 15px; line-height: 1.5; }
+        .message.ai .message-content { background: #f1f5f9; border-bottom-left-radius: 5px; }
+        .message.user .message-content { background: #3b82f6; color: white; border-bottom-right-radius: 5px; }
+        .message-content h2, .message-content h3 { margin-top: 10px; margin-bottom: 5px; font-size: 16px; }
+        .message-content ul, .message-content ol { margin: 10px 0; padding-left: 20px; }
+        .message-content li { margin-bottom: 5px; }
+        .message-content p { margin: 8px 0; }
+        .message-content strong { color: var(--teal); }
+        .chat-input-area { padding: 20px; border-top: 1px solid #e2e8f0; display: flex; gap: 10px; }
+        .chat-input { flex: 1; padding: 12px 16px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 14px; outline: none; }
+        .chat-input:focus { border-color: var(--teal); }
+        .chat-send-btn { background: var(--teal); color: white; border: none; padding: 12px 24px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+        .chat-send-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+        
+        .chat-sidebar { flex: 1; background: white; border-radius: 20px; border: 1px solid #e2e8f0; padding: 20px; }
+        .quick-action { background: #f8fafc; padding: 15px; border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; }
+        .quick-action:hover { background: #f0fdfa; border-color: var(--teal); }
+        
+        .analysis-card { background: white; padding: 30px; border-radius: 20px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+        .analysis-content { line-height: 1.8; }
+        .analysis-content h2 { color: var(--teal); margin-top: 20px; }
+        .analysis-content ul { margin: 10px 0; }
+        
+        .loading-spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid #f3f3f3; border-top: 2px solid var(--teal); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .typing-indicator { display: flex; gap: 4px; padding: 10px; }
+        .typing-indicator span { width: 8px; height: 8px; background: #94a3b8; border-radius: 50%; animation: bounce 1.4s infinite ease-in-out; }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+    </style>
+</head>
+<body onload="checkUploadStatus()">
+    <nav class="sidebar">
+        <div class="logo"><i class="fa-solid fa-heart-pulse"></i> MediClear.</div>
+        <div onclick="showSection('dashboard')" class="nav-item active" id="tab-dashboard"><i class="fa-solid fa-table-columns"></i> Dashboard</div>
+        <div onclick="showSection('ai-assistant')" class="nav-item" id="tab-ai-assistant"><i class="fa-solid fa-robot"></i> AI Assistant</div>
+        <div onclick="showSection('reports')" class="nav-item" id="tab-reports"><i class="fa-regular fa-file-lines"></i> My Reports</div>
+        <div onclick="showSection('analytics')" class="nav-item" id="tab-analytics"><i class="fa-solid fa-chart-line"></i> Analytics</div>
+        <div onclick="showSection('profile')" class="nav-item" id="tab-profile"><i class="fa-solid fa-user-gear"></i> Profile Settings</div>
+        
+        <a href="{% url 'logout' %}" class="nav-item" style="margin-top:auto; color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+    </nav>
+
+    <main class="main">
+        <div class="header-bar">
+            <div>
+                <h1 id="page-title" style="margin:0;">Health Overview</h1>
+                <p style="color: #64748b; margin: 5px 0 0 0;">Welcome back, <span id="display-name">{{ username }}</span></p>
+            </div>
+            <div style="display: flex; gap: 15px; align-items: flex-start;">
+                <button class="btn-add" onclick="document.getElementById('fileInput').click()">
+                    <i class="fa-solid fa-circle-plus"></i> Add New Report
+                </button>
+                
+                <div class="profile-card">
+                    <div class="profile-header">
+                        <div style="text-align: right;">
+                            <div style="font-weight: 700; font-size: 14px;">{{ username }}</div>
+                            <div style="font-size: 11px; color: #64748b;">{{ user_email }}</div>
+                        </div>
+                        <div class="avatar">{{ username|slice:":2"|upper }}</div>
+                    </div>
+                    <div class="profile-details">
+                        <div class="detail-row"><span class="detail-label">Sex:</span><span class="detail-value">{{ user_gender|default:"Not Set"|title }}</span></div>
+                        <div class="detail-row"><span class="detail-label">DOB:</span><span class="detail-value">{{ user_dob|default:"Not Set" }}</span></div>
+                        <div class="detail-row"><span class="detail-label">Blood:</span><span class="detail-value">{{ user_blood_group|default:"Not Set" }}</span></div>
+                        <div class="detail-row"><span class="detail-label">Phone:</span><span class="detail-value">{{ user_phone|default:"Not Set" }}</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form action="{% url 'dashboard' %}" method="POST" enctype="multipart/form-data" id="uploadForm">
+            {% csrf_token %}
+            <input type="file" name="medical_file" id="fileInput" hidden onchange="document.getElementById('uploadForm').submit()">
+        </form>
+
+        <div id="dashboard" class="section-content active">
+            {% if reports %}
+            <!-- Analytics Preview Card -->
+            <div class="chart-card" style="margin-bottom: 30px;">
+                <h3 style="text-align: left; margin: 0 0 20px 0;">Latest Biomarker Overview</h3>
+                <div style="max-width: 400px; margin: 0 auto;"><canvas id="dashboardChart"></canvas></div>
+                <button onclick="showSection('analytics')" class="btn-add" style="margin: 20px auto 0; display: flex;">
+                    <i class="fa-solid fa-chart-line"></i> View Full Analytics
+                </button>
+            </div>
+            {% endif %}
+            
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 50px; color: #cbd5e1; margin-bottom: 20px;"></i>
+                <h2>Analyze New Lab Result</h2>
+                <p>Drag and drop your medical report image here for AI analysis</p>
+            </div>
+            
+            <!-- Quick AI Analysis Button -->
+            <div style="margin-top: 20px; text-align: center;">
+                <button onclick="showSection('ai-assistant')" class="btn-add" style="margin: 0 auto;">
+                    <i class="fa-solid fa-robot"></i> Chat with AI Assistant
+                </button>
+            </div>
+        </div>
+
+        <!-- AI Assistant Section -->
+        <div id="ai-assistant" class="section-content">
+            <div class="ai-chat-container">
+                <div class="chat-main">
+                    <div class="chat-header">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="background: rgba(255,255,255,0.2); padding: 10px; border-radius: 10px;">
+                                <i class="fa-solid fa-robot"></i>
+                            </div>
+                            <div>
+                                <h3 style="margin: 0; font-size: 18px;">MediClear AI Assistant</h3>
+                                <small style="opacity: 0.9;">Powered by Llama 3.3 70B • Ask me anything about your health</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="message ai">
+                            <div class="message-avatar"><i class="fa-solid fa-robot"></i></div>
+                            <div class="message-content">
+                                <strong>Hello! 👋</strong><br><br>
+                                I'm your MediClear AI assistant. I can help you:
+                                <ul>
+                                    <li>📋 Analyze your medical reports</li>
+                                    <li>📖 Explain medical terms in simple language</li>
+                                    <li>💡 Answer health-related questions</li>
+                                    <li>📊 Understand your biomarkers</li>
+                                </ul>
+                                <em>How can I help you today?</em>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="chat-input-area">
+                        <input type="text" class="chat-input" id="chatInput" placeholder="Ask me about your health reports..." onkeypress="if(event.key==='Enter')sendMessage()">
+                        <button class="chat-send-btn" onclick="sendMessage()" id="sendBtn">
+                            <i class="fa-solid fa-paper-plane"></i> Send
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="chat-sidebar">
+                    <h3 style="margin-top: 0; color: var(--teal);">Quick Actions</h3>
+                    
+                    <div class="quick-action" onclick="analyzeLatestReport()">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fa-solid fa-file-medical" style="color: var(--teal);"></i>
+                            <div>
+                                <strong>Analyze My Report</strong>
+                                <small style="display: block; color: #64748b;">Get AI analysis of your latest report</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-action" onclick="askQuestion('What is blood pressure and what is a healthy range?')">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fa-solid fa-heart-pulse" style="color: #ef4444;"></i>
+                            <div>
+                                <strong>About Blood Pressure</strong>
+                                <small style="display: block; color: #64748b;">Learn about BP ranges</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-action" onclick="askQuestion('Explain cholesterol levels and what they mean for heart health')">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fa-solid fa-droplet" style="color: #3b82f6;"></i>
+                            <div>
+                                <strong>About Cholesterol</strong>
+                                <small style="display: block; color: #64748b;">Understand your cholesterol</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-action" onclick="askQuestion('What is hemoglobin and why is it important?')">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fa-solid fa-syringe" style="color: var(--teal);"></i>
+                            <div>
+                                <strong>About Hemoglobin</strong>
+                                <small style="display: block; color: #64748b;">Learn about Hb levels</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="quick-action" onclick="askQuestion('What should I eat to maintain healthy blood sugar levels?')">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <i class="fa-solid fa-apple-whole" style="color: #f59e0b;"></i>
+                            <div>
+                                <strong>Diet Tips</strong>
+                                <small style="display: block; color: #64748b;">Healthy eating advice</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 20px 0;">
+                    
+                    <div style="background: #fef3c7; padding: 15px; border-radius: 12px; font-size: 13px;">
+                        <strong style="color: #92400e;">⚠️ Disclaimer</strong>
+                        <p style="margin: 8px 0 0 0; color: #92400e;">This AI provides general health information only. Always consult a healthcare professional for medical advice.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="reports" class="section-content">
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
+                {% for report in reports %}
+                <div style="background:white; padding:20px; border-radius:15px; border:1px solid #e2e8f0; display:flex; align-items:center; justify-content:space-between; gap:15px;">
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <div style="background:#f0fdfa; color:var(--teal); padding:12px; border-radius:10px;"><i class="fa-regular fa-file-lines"></i></div>
+                        <div><strong>{{ report.report_name }}</strong><br><small>{{ report.upload_date }}</small></div>
+                    </div>
+                    <button class="delete-report-btn" data-report-index="{{ forloop.counter0 }}" style="background:none; border:none; color:#ef4444; font-size:18px; cursor:pointer;">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+                {% empty %}
+                <p style="color: #64748b;">No reports uploaded yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="analytics" class="section-content">
+            {% if reports %}
+            <div class="chart-card">
+                <h3 style="text-align: left; margin: 0 0 20px 0;">Current Biomarker Distribution</h3>
+                <div style="max-width: 400px; margin: 0 auto;"><canvas id="healthChart"></canvas></div>
+            </div>
+            <h3 style="margin-top:30px;">Day-by-Day Progress</h3>
+            {% for report in reports %}
+            <div class="progress-row">
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div style="color: var(--teal); background: #f0fdfa; padding: 10px; border-radius: 8px;"><i class="fa-regular fa-calendar"></i></div>
+                    <div><strong>{{ report.upload_date }}</strong><br><small>{{ report.report_name }}</small></div>
+                </div>
+                <div style="display:flex; gap:20px; flex-wrap: wrap;">
+                    {% for key, value in report.items %}
+                        {% if key != 'upload_date' and key != 'report_name' and key != 'ocr_text' %}
+                        <div style="text-align:center;">
+                            <small style="font-size:10px; color:#94a3b8; display:block; text-transform: uppercase;">{{ key }}</small>
+                            <div style="font-weight:800; color: var(--teal);">{{ value }}</div>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div style="text-align: center; padding: 60px 20px; background: white; border-radius: 20px; border: 1px solid #e2e8f0;">
+                <i class="fa-solid fa-chart-line" style="font-size: 60px; color: #cbd5e1; margin-bottom: 20px;"></i>
+                <h3 style="color: #64748b;">No Analytics Available Yet</h3>
+                <p style="color: #94a3b8;">Upload your first medical report to see analytics and trends</p>
+                <button onclick="showSection('dashboard')" class="btn-add" style="margin: 20px auto 0;">
+                    <i class="fa-solid fa-circle-plus"></i> Upload First Report
+                </button>
+            </div>
+            {% endif %}
+        </div>
+
+        <div id="profile" class="section-content">
+            <div class="profile-form-card">
+                <h2 style="margin-top:0; color: var(--teal);">Medical Profile Settings</h2>
+                <p style="color: #64748b; font-size: 14px; margin-bottom: 30px;">Complete your clinical profile to improve AI analysis accuracy.</p>
+                
+                <form method="POST" action="{% url 'dashboard' %}">
+                    {% csrf_token %}
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Full Name</label>
+                            <input type="text" name="full_name" value="{{ username }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email Address</label>
+                            <input type="email" name="email" value="{{ user_email }}" required>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Date of Birth</label>
+                            <input type="date" name="dob" value="{{ user_dob }}">
+                        </div>
+                        <div class="form-group">
+                            <label>Biological Sex</label>
+                            <select name="gender">
+                                <option value="male" {% if user_gender == 'male' %}selected{% endif %}>Male</option>
+                                <option value="female" {% if user_gender == 'female' %}selected{% endif %}>Female</option>
+                                <option value="other" {% if user_gender == 'other' %}selected{% endif %}>Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel" name="phone" value="{{ user_phone }}" placeholder="+1 (555) 000-0000">
+                        </div>
+                        <div class="form-group">
+                            <label>Blood Group</label>
+                            <select name="blood_group">
+                                <option value="A+" {% if user_blood_group == 'A+' %}selected{% endif %}>A+</option>
+                                <option value="B+" {% if user_blood_group == 'B+' %}selected{% endif %}>B+</option>
+                                <option value="O+" {% if user_blood_group == 'O+' %}selected{% endif %}>O+</option>
+                                <option value="AB+" {% if user_blood_group == 'AB+' %}selected{% endif %}>AB+</option>
+                                <option value="A-" {% if user_blood_group == 'A-' %}selected{% endif %}>A-</option>
+                                <option value="B-" {% if user_blood_group == 'B-' %}selected{% endif %}>B-</option>
+                                <option value="O-" {% if user_blood_group == 'O-' %}selected{% endif %}>O-</option>
+                                <option value="AB-" {% if user_blood_group == 'AB-' %}selected{% endif %}>AB-</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" name="update_profile" class="btn-add" style="width:100%; justify-content:center; padding:15px; margin-top:10px; font-size:16px;">
+                        Save Clinical Profile
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    {{ latest|json_script:"latestReportData" }}
+    {{ reports|json_script:"allReportsData" }}
+    <script id="showAnalyticsFlag" type="application/json">{{ show_analytics|yesno:"true,false" }}</script>
+
+    <script>
+        // Parse data from json_script
+        const latestReportData = JSON.parse(document.getElementById('latestReportData').textContent);
+        const allReportsData = JSON.parse(document.getElementById('allReportsData').textContent);
+        const showAnalyticsOnLoad = JSON.parse(document.getElementById('showAnalyticsFlag').textContent);
+
+        // Conversation history for context
+        let conversationHistory = [];
+        
+        function showSection(id) {
+            document.querySelectorAll('.section-content').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.getElementById('tab-' + id).classList.add('active');
+            document.getElementById('page-title').innerText = {
+                'dashboard':'Health Overview', 
+                'reports':'My Reports', 
+                'analytics':'Analytics', 
+                'profile':'Profile Settings',
+                'ai-assistant': 'AI Assistant'
+            }[id];
+        }
+
+        function checkUploadStatus() {
+            // This function is called on body load
+            if (showAnalyticsOnLoad === true) {
+                showSection('analytics');
+            }
+        }
+        
+        // AI Chat Functions
+        function addMessage(content, isUser = false) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user' : 'ai'}`;
+            
+            const avatar = isUser ? '<i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-robot"></i>';
+            
+            // Parse markdown for AI responses
+            const formattedContent = isUser ? content : marked.parse(content);
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatar}</div>
+                <div class="message-content">${formattedContent}</div>
+            `;
+            
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function addTypingIndicator() {
+            const messagesDiv = document.getElementById('chatMessages');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message ai';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerHTML = `
+                <div class="message-avatar"><i class="fa-solid fa-robot"></i></div>
+                <div class="message-content">
+                    <div class="typing-indicator">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            `;
+            messagesDiv.appendChild(typingDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            // Add user message
+            addMessage(message, true);
+            conversationHistory.push({ role: 'user', content: message });
+            input.value = '';
+            
+            // Disable send button
+            document.getElementById('sendBtn').disabled = true;
+            addTypingIndicator();
+            
+            try {
+                const response = await fetch('/api/chat/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        history: conversationHistory
+                    })
+                });
+                
+                const data = await response.json();
+                removeTypingIndicator();
+                
+                if (data.success) {
+                    addMessage(data.response);
+                    conversationHistory.push({ role: 'assistant', content: data.response });
+                } else {
+                    addMessage('Sorry, I encountered an error. Please try again.');
+                }
+            } catch (error) {
+                removeTypingIndicator();
+                addMessage('Sorry, I couldn\'t connect to the server. Please try again.');
+            }
+            
+            document.getElementById('sendBtn').disabled = false;
+        }
+
+        function askQuestion(question) {
+            document.getElementById('chatInput').value = question;
+            sendMessage();
+        }
+        
+        async function analyzeLatestReport() {
+            const reportData = latestReportData;
+            
+            if (!reportData || Object.keys(reportData).length === 0) {
+                addMessage('There is no latest report data to analyze. Please upload a report first.');
+                return;
+            }
+            
+            addMessage('Please analyze my latest medical report', true);
+            addTypingIndicator();
+            document.getElementById('sendBtn').disabled = true;
+            
+            try {
+                const response = await fetch('/api/analyze-report/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({ report: reportData })
+                });
+                
+                const data = await response.json();
+                removeTypingIndicator();
+                
+                if (data.success) {
+                    addMessage(data.analysis);
+                } else {
+                    addMessage('Sorry, I couldn\'t analyze the report. Please try again.');
+                }
+            } catch (error) {
+                removeTypingIndicator();
+                addMessage('Sorry, I encountered an error analyzing your report.');
+            }
+            
+            document.getElementById('sendBtn').disabled = false;
+        }
+
+        // Use event delegation for delete buttons
+        document.addEventListener('click', async (e) => {
+            if (e.target.closest('.delete-report-btn')) {
+                const button = e.target.closest('.delete-report-btn');
+                const reportIndex = button.dataset.reportIndex;
+                
+                if (confirm('Are you sure you want to delete this report?')) {
+                    try {
+                        const response = await fetch(`/api/delete-report/${reportIndex}/`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': getCookie('csrftoken')
+                            }
+                        });
+                        const data = await response.json();
+                        if (data.success) {
+                            location.reload(); // Reload to update the report list
+                        } else {
+                            alert('Error deleting report: ' + (data.error || 'Unknown error'));
+                        }
+                    } catch (error) {
+                        console.error('Delete error:', error);
+                        alert('Network error while deleting report: ' + error.message);
+                    }
+                }
+            }
+        });
+
+        // Helper function to get CSRF token from cookie
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        // Function to create chart with ALL biomarkers
+        function createBiomarkerChart(canvasId) {
+            const ctx = document.getElementById(canvasId);
+            if (!ctx) return;
+            
+            console.log('Latest Report Data:', latestReportData);
+            
+            // Extract ALL numeric values from the report (excluding metadata)
+            const labels = [];
+            const data = [];
+            const colors = ['#ef4444', '#f59e0b', '#3b82f6', '#0d9488', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#06b6d4', '#84cc16'];
+            
+            if (latestReportData && Object.keys(latestReportData).length > 0) {
+                let colorIndex = 0;
+                for (const [key, value] of Object.entries(latestReportData)) {
+                    // Skip metadata fields
+                    if (key === 'upload_date' || key === 'report_name' || key === 'ocr_text') continue;
+                    
+                    const numValue = parseFloat(value);
+                    if (!isNaN(numValue) && numValue > 0) {
+                        labels.push(key.toUpperCase());
+                        data.push(numValue);
+                        colorIndex++;
+                    }
+                }
+                console.log('Chart labels:', labels);
+                console.log('Chart data:', data);
+            } else {
+                console.log('No report data available for chart');
+            }
+
+            // Only show chart if there's at least one value
+            if (data.length > 0) {
+                // Generate colors for all parameters
+                const backgroundColors = data.map((_, i) => colors[i % colors.length]);
+                
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: backgroundColors,
+                            cutout: '75%'
+                        }]
+                    },
+                    options: { 
+                        plugins: { 
+                            legend: { 
+                                position: 'bottom', 
+                                labels: { 
+                                    usePointStyle: true, 
+                                    padding: 15,
+                                    font: {
+                                        size: 11
+                                    }
+                                } 
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        label += context.parsed;
+                                        return label;
+                                    }
+                                }
+                            }
+                        } 
+                    }
+                });
+                console.log('Chart created successfully with', data.length, 'parameters');
+            } else {
+                console.log('No data to display in chart');
+                ctx.parentElement.innerHTML = '<p style="color: #94a3b8; text-align: center; padding: 40px;">Upload a report with biomarker values to see the chart</p>';
+            }
+        }
+
+        // Create charts for both dashboard and analytics pages
+        createBiomarkerChart('dashboardChart');
+        createBiomarkerChart('healthChart');
+    </script>
+</body>
+</html>
